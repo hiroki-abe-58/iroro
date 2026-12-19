@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { version } from '../package.json';
 import { interpret } from '../src/cli/interpret';
 import { readPair } from '../src/engine/contrast';
-import { renderPairCheck, renderPalette } from '../src/engine/output';
+import { MOODS, lookOf, tonedLook } from '../src/engine/mood';
+import { renderMoods, renderPairCheck, renderPalette } from '../src/engine/output';
 import { buildResult } from '../src/engine/result';
 
 /** 書き出して終わる引数を渡し、その結果を受け取る。 */
@@ -53,10 +54,59 @@ describe('iroro generate', () => {
     expect(stderr).toContain('--format は yaml, json, css のどれか。受け取った値は "xml"');
   });
 
-  it('--seed が無ければ、例を添えて知らせる', () => {
+  it('--seed も --mood も無ければ、例を添えて知らせる', () => {
     const { code, stderr } = printed('generate');
     expect(code).toBe(2);
+    expect(stderr).toContain('--seed（好きな色）か --mood（雰囲気）が要る');
     expect(stderr).toContain('iroro generate --seed 3346d3');
+  });
+});
+
+describe('iroro generate --mood', () => {
+  const retro = MOODS.find((mood) => mood.id === 'retro');
+  if (!retro) throw new Error('retro が無い');
+
+  it('雰囲気だけなら、その雰囲気の先頭の案で導く。日本語の名前でもよい', () => {
+    const expected = renderPalette(buildResult({ ...lookOf(retro.looks[0]), level: 'AA' }), 'yaml');
+    expect(printed('generate', '--mood', 'retro')).toEqual({ run: 'print', code: 0, stdout: expected, stderr: '' });
+    expect(printed('generate', '--mood', 'レトロ').stdout).toBe(expected);
+  });
+
+  it('好きな色も渡すと、その色をその雰囲気に寄せる', () => {
+    const { seed, accentShift, tint } = tonedLook('#3346d3', retro);
+    expect(parse(printed('generate', '--mood', 'retro', '--seed', '3346d3').stdout)).toMatchObject({
+      seed,
+      settings: { 'accent-hue-shift': accentShift, tint },
+    });
+  });
+
+  it('アクセント・色づけ・適合レベルは、雰囲気と一緒に渡せる', () => {
+    const { stdout } = printed('generate', '--mood', 'retro', '--accent-shift', '-30', '--tint', 'neutral', '--level', 'AAA');
+    expect(parse(stdout)).toMatchObject({
+      seed: retro.looks[0].seed,
+      settings: { 'accent-hue-shift': -30, level: 'AAA', tint: 'neutral' },
+    });
+  });
+
+  it('読めない雰囲気は、選べる名前と一緒に知らせる', () => {
+    const { code, stdout, stderr } = printed('generate', '--mood', 'かわいい');
+    expect(code).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('--mood は modern, chic, ');
+    expect(stderr).toContain('受け取った値は "かわいい"');
+  });
+});
+
+describe('iroro moods', () => {
+  it('雰囲気の一覧を書き出す', () => {
+    expect(printed('moods')).toEqual({ run: 'print', code: 0, stdout: renderMoods('yaml'), stderr: '' });
+    expect(printed('moods', '--format', 'json').stdout).toBe(renderMoods('json'));
+  });
+
+  it('一覧をすべて出すだけなので、ほかの値やオプションは取らない', () => {
+    expect(printed('moods', 'retro')).toMatchObject({ code: 2, stdout: '' });
+    expect(printed('moods', '--seed', '3346d3').stderr).toContain('moods は --seed を取らない');
+    expect(printed('moods', '--format', 'css').stderr).toContain('--format は yaml, json のどれか');
   });
 });
 
@@ -77,6 +127,7 @@ describe('iroro check', () => {
     expect(printed('check', 'white', '000').stderr).toContain('<前景> は ');
     expect(printed('check', 'fff', '000', '--format', 'css').stderr).toContain('--format は yaml, json のどれか');
     expect(printed('check', 'fff', '000', '--level', 'AA').stderr).toContain('check は --level を取らない');
+    expect(printed('check', 'fff', '000', '--mood', 'retro').stderr).toContain('check は --mood を取らない');
   });
 });
 
@@ -86,6 +137,8 @@ describe('iroro', () => {
       const { code, stdout } = printed(...argv);
       expect(code).toBe(0);
       expect(stdout).toContain('iroro generate --seed <色>');
+      expect(stdout).toContain('iroro generate --mood <雰囲気>');
+      expect(stdout).toContain('iroro moods');
       expect(stdout).toContain('iroro check <前景> <背景>');
       expect(stdout).toContain('iroro mcp');
     }

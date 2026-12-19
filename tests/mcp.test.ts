@@ -2,9 +2,13 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { readPair } from '../src/engine/contrast';
-import { renderPairCheck, renderPalette } from '../src/engine/output';
+import { MOODS, MOOD_IDS, lookOf, tonedLook } from '../src/engine/mood';
+import { renderMoods, renderPairCheck, renderPalette } from '../src/engine/output';
 import { buildResult } from '../src/engine/result';
 import { createServer } from '../src/mcp/server';
+
+const retro = MOODS.find((mood) => mood.id === 'retro');
+if (!retro) throw new Error('retro が無い');
 
 let close: (() => Promise<void>) | undefined;
 
@@ -37,14 +41,50 @@ function textOf(result: ToolResult): string {
 }
 
 describe('MCP サーバー', () => {
-  it('使い方と、2 つの道具を伝える', async () => {
+  it('使い方と、3 つの道具を伝える', async () => {
     const client = await connect();
     expect(client.getInstructions()).toContain('generate_palette');
+    expect(client.getInstructions()).toContain('list_moods');
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => [tool.name, tool.inputSchema.required])).toEqual([
-      ['generate_palette', ['seed']],
+    // generate_palette は、好きな色か雰囲気のどちらかで足りるので、引数の形としては必須を持たない
+    expect(tools.map((tool) => [tool.name, tool.inputSchema.required ?? []])).toEqual([
+      ['generate_palette', []],
+      ['list_moods', []],
       ['check_contrast', ['foreground', 'background']],
     ]);
+  });
+
+  it('generate_palette の mood は、選べる雰囲気を引数の形で伝える', async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    const properties = tools.find((tool) => tool.name === 'generate_palette')?.inputSchema.properties;
+    expect(properties?.mood).toMatchObject({ enum: [...MOOD_IDS] });
+  });
+
+  it('generate_palette は、雰囲気だけで、その雰囲気の先頭の案を返す', async () => {
+    const client = await connect();
+    const result = await client.callTool({ name: 'generate_palette', arguments: { mood: 'retro' } });
+    expect(result.isError).not.toBe(true);
+    expect(textOf(result)).toBe(renderPalette(buildResult({ ...lookOf(retro.looks[0]), level: 'AA' }), 'yaml'));
+  });
+
+  it('generate_palette は、雰囲気と好きな色を受け取ると、その色を雰囲気に寄せる', async () => {
+    const client = await connect();
+    const result = await client.callTool({ name: 'generate_palette', arguments: { mood: 'retro', seed: '3346d3', level: 'AAA' } });
+    expect(textOf(result)).toBe(renderPalette(buildResult({ ...tonedLook('#3346d3', retro), level: 'AAA' }), 'yaml'));
+  });
+
+  it('generate_palette は、好きな色も雰囲気も無ければ、誤りとして返す', async () => {
+    const client = await connect();
+    const result = await client.callTool({ name: 'generate_palette', arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('seed（好きな色）か mood（雰囲気）');
+  });
+
+  it('list_moods は、雰囲気の一覧を返す', async () => {
+    const client = await connect();
+    expect(textOf(await client.callTool({ name: 'list_moods', arguments: {} }))).toBe(renderMoods('yaml'));
+    expect(textOf(await client.callTool({ name: 'list_moods', arguments: { format: 'json' } }))).toBe(renderMoods('json'));
   });
 
   it('generate_palette は、好きな色だけで、画面と同じ YAML を返す', async () => {
