@@ -232,7 +232,8 @@ const rotated = (seed: Oklch, shift: number): Oklch => ({ l: seed.l, c: seed.c, 
 /** アクセントの種の色（候補の見本に使う）。 */
 export const accentSeed = (seedHex: string, shift: number): string => oklchToHex(rotated(hexToOklch(seedHex), shift));
 
-function deriveScheme(settings: Settings, scheme: Scheme): SchemeColors {
+/** 片方の表示だけを導く（案の見本のように、いま見ている表示しか要らないときに使う）。 */
+export function deriveScheme(settings: Settings, scheme: Scheme): SchemeColors {
   const seed = hexToOklch(settings.seed);
   const base = deriveBase(seed, scheme, settings.level, settings.tint);
   const surfaces = SURFACE_ROLES.map((role) => base[role]);

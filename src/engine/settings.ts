@@ -56,14 +56,14 @@ const FIELDS: { readonly [K in keyof Settings]: Field<Settings[K]> } = {
   tint: { read: pickOne(TINTS), expected: choicesText(TINTS) },
 };
 
-/** 項目ごとに読む。欠けた項目と読めなかった項目は既定で埋め、読めなかった項目の名前を unreadable に入れる。 */
-function read(input: SettingsInput): { settings: Settings; unreadable: (keyof Settings)[] } {
+/** 項目ごとに読む。欠けた項目と読めなかった項目は defaults で埋め、読めなかった項目の名前を unreadable に入れる。 */
+function read(input: SettingsInput, defaults: Settings): { settings: Settings; unreadable: (keyof Settings)[] } {
   const unreadable: (keyof Settings)[] = [];
   const pick = <K extends keyof Settings>(key: K): Settings[K] => {
     const raw = input[key];
     const value = raw === undefined ? undefined : FIELDS[key].read(raw);
     if (raw !== undefined && value === undefined) unreadable.push(key);
-    return value ?? DEFAULT_SETTINGS[key];
+    return value ?? defaults[key];
   };
   const settings = { seed: pick('seed'), accentShift: pick('accentShift'), level: pick('level'), tint: pick('tint') };
   return { settings, unreadable };
@@ -71,7 +71,7 @@ function read(input: SettingsInput): { settings: Settings; unreadable: (keyof Se
 
 /** 読めない項目も既定で埋めて、設定にする。オブジェクトでなければ、既定の設定。 */
 export function parseSettings(value: unknown): Settings {
-  return read(typeof value === 'object' && value !== null ? value : {}).settings;
+  return read(typeof value === 'object' && value !== null ? value : {}, DEFAULT_SETTINGS).settings;
 }
 
 /** 読めなかった項目。 */
@@ -81,9 +81,12 @@ export interface SettingsProblem extends Problem {
 
 export type SettingsReading = { ok: true; settings: Settings } | { ok: false; problems: SettingsProblem[] };
 
-/** 読めない項目が 1 つでもあれば、設定にせず、その項目を返す。 */
-export function readSettings(input: SettingsInput): SettingsReading {
-  const { settings, unreadable } = read(input);
+/**
+ * 読めない項目が 1 つでもあれば、設定にせず、その項目を返す。
+ * defaults は、欠けた項目を埋める値（雰囲気を指定されたときは、その雰囲気の案で埋める）。
+ */
+export function readSettings(input: SettingsInput, defaults: Settings = DEFAULT_SETTINGS): SettingsReading {
+  const { settings, unreadable } = read(input, defaults);
   if (unreadable.length === 0) return { ok: true, settings };
   return { ok: false, problems: unreadable.map((key) => ({ key, expected: FIELDS[key].expected, received: input[key] })) };
 }
