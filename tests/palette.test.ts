@@ -66,7 +66,8 @@ describe('derivePalette', () => {
     expect(failures).toEqual([]);
     // 組の数が減っていたら、検査が抜けている
     expect(count).toBe(SEEDS.length * LEVELS.length * TINTS.length * HARMONIES.length * SCHEMES.length * PAIRINGS.length);
-  });
+    // 4242 通りの配色を導く総当たり。手元で約 3 秒、CI では既定の 5 秒を超えるので、この 1 本だけ余裕を持たせる
+  }, 60_000);
 
   it('好きな色が基準を満たしていれば、ライトのメインは好きな色そのもの', () => {
     expect(derivePalette(base).light.main).toBe('#3346d3');
