@@ -21,6 +21,9 @@ export interface Oklch {
 /* 16 進数                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/** normalizeHex が読める形の説明（読めなかったときに、人と AI に伝える）。 */
+export const HEX_FORM = "'#rrggbb' か '#rgb' の形の色（'#' は無くてもよい）";
+
 /** '#abc' / 'abc' / '#AABBCC' を '#aabbcc' にする。読めなければ null。 */
 export function normalizeHex(value: string): string | null {
   const digits = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim())?.[1];

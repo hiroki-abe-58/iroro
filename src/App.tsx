@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { toYamlDocument } from './engine/document';
+import { SITE_URL } from './engine/link';
 import type { Settings } from './engine/palette';
 import { buildResult } from './engine/result';
 import { saveSettings } from './state/settings';
@@ -143,6 +144,10 @@ export function App({ initial }: { initial: Settings }): ReactNode {
         <footer className="i-footer">
           <p>
             画面は <a href={GASSAN}>gassan</a> で組んでいる。ソースは <a href={REPOSITORY}>GitHub</a> にある。
+          </p>
+          <p>
+            同じ計算を、コマンドと MCP サーバーからも使える。使い方は <a href={`${REPOSITORY}#readme`}>README</a> に、AI
+            向けの説明は <a href={`${SITE_URL}llms.txt`}>llms.txt</a> にある。
           </p>
         </footer>
       </main>

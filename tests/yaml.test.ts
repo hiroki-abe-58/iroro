@@ -52,6 +52,7 @@ describe('toYamlDocument', () => {
     const doc = parse(toYamlDocument(result)) as Record<string, unknown>;
     expect(doc).toMatchObject({
       iroro: 1,
+      url: 'https://hiroki-abe-58.github.io/iroro/?seed=3346d3&accent=180&level=AA&tint=soft',
       seed: '#3346d3',
       settings: { harmony: 'complementary', 'accent-hue-shift': 180, level: 'AA', tint: 'soft' },
       standard: {
@@ -62,7 +63,7 @@ describe('toYamlDocument', () => {
       },
       colors: { light: { main: '#3346d3', 'on-main': '#ffffff' } },
     });
-    expect(Object.keys(doc)).toEqual(['iroro', 'seed', 'settings', 'standard', 'colors', 'evidence']);
+    expect(Object.keys(doc)).toEqual(['iroro', 'url', 'seed', 'settings', 'standard', 'colors', 'evidence']);
   });
 
   it('比は切り捨てて出す（基準に届いていない値を、届いたように見せない）', () => {

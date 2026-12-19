@@ -36,6 +36,10 @@ jobs:
       - run: npm test
       - run: npm run build
 
+      # コマンドと MCP サーバー（npm で配る 1 ファイル）も、ビルドして実際に起動して確かめる
+      - run: npm run build:cli
+      - run: npm run smoke
+
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

@@ -1,27 +1,14 @@
 /**
- * 設定（好きな色・アクセント・適合レベル・背景の色づけ）の既定と、保存・復元。
+ * 画面が起動するときの設定と、その保存・復元。
  * 保存先はこのブラウザの localStorage。使えない環境（プライベートブラウズなど）でも、既定の設定で動く。
  */
-import { normalizeHex } from '../engine/color';
-import { HARMONIES, LEVELS, TINTS, type Settings } from '../engine/palette';
-
-export const DEFAULT_SETTINGS: Settings = { seed: '#3346d3', accentShift: 180, level: 'AA', tint: 'soft' };
+import { fromQuery } from '../engine/link';
+import type { Settings } from '../engine/palette';
+import { DEFAULT_SETTINGS, parseSettings } from '../engine/settings';
 
 const STORAGE_KEY = 'iroro-settings';
 
-/** 外から来た値（保存してあった値・受け渡された値）を設定として読む。欠けた項目や読めない値は既定で埋める。 */
-export function parseSettings(value: unknown): Settings {
-  if (typeof value !== 'object' || value === null) return DEFAULT_SETTINGS;
-  const raw = value as Partial<Record<keyof Settings, unknown>>;
-  return {
-    seed: (typeof raw.seed === 'string' ? normalizeHex(raw.seed) : null) ?? DEFAULT_SETTINGS.seed,
-    accentShift: HARMONIES.find((harmony) => harmony.shift === raw.accentShift)?.shift ?? DEFAULT_SETTINGS.accentShift,
-    level: LEVELS.find((level) => level === raw.level) ?? DEFAULT_SETTINGS.level,
-    tint: TINTS.find((tint) => tint === raw.tint) ?? DEFAULT_SETTINGS.tint,
-  };
-}
-
-export function loadSettings(): Settings {
+function loadSettings(): Settings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     return raw ? parseSettings(JSON.parse(raw)) : DEFAULT_SETTINGS;
@@ -31,10 +18,26 @@ export function loadSettings(): Settings {
 }
 
 /**
- * 起動時の設定。handedOver は、Claude のアーティファクトの版が上がる前の画面から受け渡された値（window.claude.hot）。
- * それが設定の形をしていれば優先し、無ければ保存してある設定で始める。
+ * 共有リンク（?seed=3346d3&accent=180&level=AA&tint=soft）で開かれていれば、その設定を取り出す。
+ *
+ * 取り出したら、アドレスバーからクエリを外す。残しておくと、画面で色を変えたあとも URL は元の配色を指したままになり、
+ * 読み直すと変更が消える。リンクは「その配色を取り込む」ものとして 1 度だけ使い、あとは保存した設定で動かす。
+ */
+function takeLinkedSettings(): Settings | null {
+  const linked = fromQuery(window.location.search);
+  if (!linked) return null;
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+  return parseSettings(linked);
+}
+
+/**
+ * 起動時の設定。共有リンクで開かれていれば、その設定で始める。
+ * handedOver は、Claude のアーティファクトの版が上がる前の画面から受け渡された値（window.claude.hot）。
+ * それが設定の形をしていれば使い、どちらも無ければ保存してある設定で始める。
  */
 export function initialSettings(handedOver: unknown): Settings {
+  const linked = takeLinkedSettings();
+  if (linked) return linked;
   const isSettings = typeof handedOver === 'object' && handedOver !== null && 'seed' in handedOver;
   return isSettings ? parseSettings(handedOver) : loadSettings();
 }
