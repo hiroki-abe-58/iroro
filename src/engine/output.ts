@@ -4,6 +4,7 @@
 import { PAIR_COMMENTS, toPairDocument, type PairCheck } from './contrast';
 import { toCss } from './css';
 import { toDocument, toYamlDocument } from './document';
+import { MOODS_COMMENTS, toMoodsDocument } from './mood';
 import type { Result } from './result';
 import { toYaml, type YamlValue } from './yaml';
 
@@ -30,7 +31,11 @@ export function renderPalette(result: Result, format: PaletteFormat): string {
   }
 }
 
-export function renderPairCheck(check: PairCheck, format: DataFormat): string {
-  const document = toPairDocument(check);
-  return format === 'json' ? toJson(document) : toYaml(document, PAIR_COMMENTS);
-}
+const renderData = (document: YamlValue, comments: readonly string[], format: DataFormat): string =>
+  format === 'json' ? toJson(document) : toYaml(document, comments);
+
+export const renderPairCheck = (check: PairCheck, format: DataFormat): string =>
+  renderData(toPairDocument(check), PAIR_COMMENTS, format);
+
+/** 雰囲気の一覧。 */
+export const renderMoods = (format: DataFormat): string => renderData(toMoodsDocument(), MOODS_COMMENTS, format);

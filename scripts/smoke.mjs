@@ -18,17 +18,25 @@ const run = (...args) => execFileSync(process.execPath, [cli, ...args], { encodi
 assert.match(run('generate', '--seed', '3346d3'), /^seed: "#3346d3"$/m);
 assert.match(run('generate', '--seed', '3346d3', '--format', 'css'), /^ {2}--color-main: #3346d3;$/m);
 assert.equal(JSON.parse(run('check', 'ffffff', '3346d3', '--format', 'json')).ratio, 7.1);
+// 雰囲気から導いた配色は、一覧の先頭の案と同じ色から始まる
+const { moods } = JSON.parse(run('moods', '--format', 'json'));
+assert.equal(JSON.parse(run('generate', '--mood', 'retro', '--format', 'json')).seed, moods.retro.looks[0].seed);
 
 // MCP（stdio）
 const client = new Client({ name: 'iroro-smoke', version: '0.0.0' });
 await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp'] }));
 try {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((tool) => tool.name).sort(), ['check_contrast', 'generate_palette']);
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), ['check_contrast', 'generate_palette', 'list_moods']);
 
   const palette = await client.callTool({ name: 'generate_palette', arguments: { seed: '#f0d100', level: 'AAA' } });
   assert.notEqual(palette.isError, true);
   assert.match(palette.content[0].text, /^seed: "#f0d100"$/m);
+
+  const listed = await client.callTool({ name: 'list_moods', arguments: { format: 'json' } });
+  assert.deepEqual(JSON.parse(listed.content[0].text).moods, moods);
+  const byMood = await client.callTool({ name: 'generate_palette', arguments: { mood: 'retro', format: 'json' } });
+  assert.equal(JSON.parse(byMood.content[0].text).seed, moods.retro.looks[0].seed);
 
   const refused = await client.callTool({ name: 'generate_palette', arguments: { seed: 'yellow' } });
   assert.equal(refused.isError, true);

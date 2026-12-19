@@ -63,8 +63,11 @@ export function contrastRatio(a: string, b: string): number {
 /* OKLCH                                                                      */
 /* -------------------------------------------------------------------------- */
 
-export function hexToOklch(hex: string): Oklch {
-  const [r, g, b] = hexToRgb(hex).map(toLinear) as [number, number, number];
+/** 0〜1 の sRGB（ガンマ補正あり）→ OKLCH。 */
+export function rgbToOklch(red: number, green: number, blue: number): Oklch {
+  const r = toLinear(red);
+  const g = toLinear(green);
+  const b = toLinear(blue);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -74,6 +77,8 @@ export function hexToOklch(hex: string): Oklch {
   const h = (Math.atan2(B, A) * 180) / Math.PI;
   return { l: L, c: Math.hypot(A, B), h: h < 0 ? h + 360 : h };
 }
+
+export const hexToOklch = (hex: string): Oklch => rgbToOklch(...hexToRgb(hex));
 
 /** OKLCH → 線形 sRGB。色域の外もそのまま返す。 */
 function oklchToLinear({ l, c, h }: Oklch): [number, number, number] {

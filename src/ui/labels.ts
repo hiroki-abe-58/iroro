@@ -6,10 +6,24 @@ import type { BaseRole, Family, HarmonyId, Level, Scheme, Tint } from '../engine
 
 export const SCHEME_LABELS: Record<Scheme, string> = { light: 'ライト', dark: 'ダーク' };
 
-export const LEVEL_LABELS: Record<Level, string> = { AA: 'AA（標準）', AAA: 'AAA（より厳しい）' };
+/*
+ * 設定の選択肢は、用語を知らなくても選べる言葉を先に出し、用語（AA、類似色など）は後ろに添える。
+ * 用語を消さないのは、書き出しや基準の文書と突き合わせるときに要るから。
+ */
 
-export const TINT_LABELS: Record<Tint, string> = { neutral: '無彩色', soft: 'ほんのり', strong: 'しっかり' };
+export const LEVEL_LABELS: Record<Level, string> = { AA: '標準（AA）', AAA: 'より厳しく（AAA）' };
 
+export const TINT_LABELS: Record<Tint, string> = { neutral: 'つけない', soft: 'ほんのり', strong: 'しっかり' };
+
+/** アクセントが、メインの色に対してどう見えるか。 */
+export const HARMONY_EFFECTS: Record<HarmonyId, string> = {
+  analogous: 'なじむ',
+  triadic: 'にぎやか',
+  'split-complementary': '引き立つ',
+  complementary: '正反対',
+};
+
+/** 配色の型の、色彩の用語での名前。 */
 export const HARMONY_LABELS: Record<HarmonyId, string> = {
   analogous: '類似色',
   triadic: 'トライアド',
