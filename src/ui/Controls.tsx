@@ -2,9 +2,10 @@ import { Button, ColorPicker } from '@genelab/gassan';
 import type { ReactNode } from 'react';
 
 import { contrastRatio, oklchToHex } from '../engine/color';
-import { HARMONIES, LEVELS, TINTS, accentSeed, type Settings } from '../engine/palette';
+import { HARMONIES, LEVELS, TEXT_MIN, TINTS, accentSeed, type Settings } from '../engine/palette';
 import { Choice } from './Choice';
-import { HARMONY_LABELS, LEVEL_LABELS, TINT_LABELS, formatShift } from './labels';
+import { ImageColors } from './ImageColors';
+import { HARMONY_EFFECTS, HARMONY_LABELS, LEVEL_LABELS, TINT_LABELS, formatShift } from './labels';
 import { SwatchRadio, type SwatchOption } from './SwatchRadio';
 
 /** すぐ選べる色。色相環をひと回りするように並べる。 */
@@ -42,8 +43,8 @@ export function Controls({ settings, onChange }: ControlsProps): ReactNode {
   const harmonies: SwatchOption[] = HARMONIES.map(({ id, shift }) => ({
     value: String(shift),
     color: accentSeed(settings.seed, shift),
-    label: HARMONY_LABELS[id],
-    note: formatShift(shift),
+    label: HARMONY_EFFECTS[id],
+    note: `${HARMONY_LABELS[id]} ${formatShift(shift)}`,
   }));
 
   return (
@@ -67,16 +68,33 @@ export function Controls({ settings, onChange }: ControlsProps): ReactNode {
         </Button>
       </div>
 
+      <ImageColors seed={settings.seed} onPick={(seed) => onChange({ seed })} />
+
       <SwatchRadio
         legend="アクセントの色"
+        hint="メインに添える 2 色目。強調したい所に、少しだけ使う。なじむ色ほど穏やかに、離れた色ほど目立つ。"
         layout="rows"
         options={harmonies}
         value={String(settings.accentShift)}
         onValueChange={(shift) => onChange({ accentShift: Number(shift) })}
       />
 
-      <Choice legend="適合レベル" values={LEVELS} labels={LEVEL_LABELS} value={settings.level} onValueChange={(level) => onChange({ level })} />
-      <Choice legend="背景の色づけ" values={TINTS} labels={TINT_LABELS} value={settings.tint} onValueChange={(tint) => onChange({ tint })} />
+      <Choice
+        legend="読みやすさの基準"
+        hint={`文字と背景の明るさの差を、どこまで求めるか。標準は ${String(TEXT_MIN.AA)}:1 以上、より厳しくは ${String(TEXT_MIN.AAA)}:1 以上（WCAG 2.2 の適合レベル）。`}
+        values={LEVELS}
+        labels={LEVEL_LABELS}
+        value={settings.level}
+        onValueChange={(level) => onChange({ level })}
+      />
+      <Choice
+        legend="背景の色づけ"
+        hint="ページの地の色に、選んだ色をどのくらい混ぜるか。"
+        values={TINTS}
+        labels={TINT_LABELS}
+        value={settings.tint}
+        onValueChange={(tint) => onChange({ tint })}
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Choice } from './ui/Choice';
 import { Controls } from './ui/Controls';
 import { EvidenceSection } from './ui/EvidenceSection';
 import { ExportSection } from './ui/ExportSection';
+import { MoodPicker } from './ui/MoodPicker';
 import { PaletteSection } from './ui/PaletteSection';
 import { PreviewSection } from './ui/PreviewSection';
 import { StandardsSection } from './ui/StandardsSection';
@@ -41,6 +42,7 @@ export function App({ initial }: { initial: Settings }): ReactNode {
   const [settings, setSettings] = useState(initial);
   const [vision, setVision] = useState<Vision>('common');
   const scheme = useScheme();
+  const change = (patch: Partial<Settings>): void => setSettings((current) => ({ ...current, ...patch }));
 
   // 色を動かしている間も摘みが遅れないように、配色の計算と描き直しは後回しにできる値で行う
   const deferred = useDeferredValue(settings);
@@ -89,13 +91,15 @@ export function App({ initial }: { initial: Settings }): ReactNode {
           <h1>好きな色から、読める配色へ。</h1>
           <p className="i-lead">
             色を 1 つ選ぶと、ライトとダークの配色を役割ごとに導く。どの組も WCAG 2.2 のコントラスト比を満たし、その根拠と設定を
-            YAML で書き出せる。
+            YAML で書き出せる。色が決まっていなければ、雰囲気の言葉や手元の画像から始められる。
           </p>
         </div>
 
+        <MoodPicker settings={settings} scheme={scheme} onApply={change} />
+
         <div className="i-layout">
           <aside className="i-controls" aria-label="設定">
-            <Controls settings={settings} onChange={(patch) => setSettings((current) => ({ ...current, ...patch }))} />
+            <Controls settings={settings} onChange={change} />
           </aside>
 
           <div className="i-results">

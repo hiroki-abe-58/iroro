@@ -7,7 +7,8 @@
  *  - 色の値はここに書かない。配色（src/engine）から導いた値を、src/ui/theme.ts が --i-<役割> として書く。
  *    画面そのものが、いま導いた配色で描かれる
  *  - 要素への指定は app-base レイヤに置く（gassan より弱い。layers.css を参照）
- * 並び: 設定は左に貼りつき、結果（要約 → 配色 → 見本 → エビデンス → YAML）が右に縦に並ぶ。狭い画面では 1 列
+ * 並び: いちばん上に、雰囲気の言葉から選ぶ帯。その下で、設定は左に貼りつき、結果（要約 → 配色 → 見本 → エビデンス → YAML）が
+ *       右に縦に並ぶ。狭い画面では 1 列
  * ==========================================================================*/
 
 :root {
@@ -271,6 +272,94 @@
   text-wrap: pretty;
 }
 
+/* ---------------------------------------------------------------------------
+ * 雰囲気から選ぶ（言葉 → その雰囲気の案）
+ * -------------------------------------------------------------------------*/
+.i-moods {
+  display: grid;
+  gap: 12px;
+  margin-block-end: 32px;
+  padding: 20px 12px 24px;
+  border: 1px solid var(--i-border);
+  border-radius: var(--i-radius-xl);
+  background: var(--i-surface);
+}
+.i-moods-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-inline: 8px;
+}
+.i-moods h2 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.i-moods-search {
+  flex: 0 1 22rem;
+}
+.i-moods > .i-hint {
+  padding-inline: 8px;
+}
+.i-looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+}
+.i-look {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--i-radius);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+/* 案の見本。その配色で描いた小さな画面（色は、案ごとに style で渡す） */
+.i-look-thumb {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--i-radius-sm);
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.35);
+}
+.i-look-card {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.i-look-pill {
+  flex: none;
+  inline-size: 22px;
+  block-size: 12px;
+  border-radius: 999px;
+}
+.i-look-pill:first-of-type {
+  margin-inline-start: auto;
+}
+.i-look-soft {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.i-look-soft > span {
+  block-size: 10px;
+  border-radius: 4px;
+}
+.i-look-name {
+  padding-inline: 4px;
+}
+
 .i-layout {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
@@ -349,6 +438,13 @@
 .i-group > .g-segmented {
   display: flex;
 }
+/* 一言の説明は、名前のすぐ下に寄せる */
+.i-group:has(> .i-hint) > legend {
+  margin-block-end: 2px;
+}
+.i-group > .i-hint {
+  line-height: 1.6;
+}
 
 .i-swatches {
   display: grid;
@@ -359,6 +455,11 @@
 }
 .i-swatches[data-layout="rows"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.i-swatches[data-layout="chips"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .i-swatch-option {
   position: relative;
@@ -376,23 +477,34 @@
   justify-content: center;
 }
 .i-swatches[data-layout="rows"] .i-swatch-option {
-  padding: 4px 10px;
+  gap: 8px;
+  padding: 4px 8px;
 }
-.i-swatch-option input {
+/* 錠剤形。枠は、面に対して部品として見分けられる色（非テキストの基準を満たす）で引く */
+.i-swatches[data-layout="chips"] .i-swatch-option {
+  padding: 4px 16px 4px 8px;
+  border-color: var(--i-outline);
+  border-radius: 999px;
+}
+.i-swatch-option input,
+.i-look input {
   position: absolute;
   inset: 0;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
-.i-swatch-option:hover {
+.i-swatch-option:hover,
+.i-look:hover {
   background: var(--i-surface-variant);
 }
-.i-swatch-option:has(input:focus-visible) {
+.i-swatch-option:has(input:focus-visible),
+.i-look:has(input:focus-visible) {
   outline: 2px solid var(--i-main);
   outline-offset: 2px;
 }
-.i-swatches[data-layout="rows"] .i-swatch-option:has(input:checked) {
+.i-swatches:is([data-layout="rows"], [data-layout="chips"]) .i-swatch-option:has(input:checked),
+.i-look:has(input:checked) {
   border-color: var(--i-main);
   background: var(--i-main-soft);
   color: var(--i-on-main-soft);
@@ -411,17 +523,19 @@
     0 0 0 2px var(--i-surface),
     0 0 0 4px var(--i-text);
 }
-.i-swatches[data-layout="rows"] .i-dot {
+.i-swatches:is([data-layout="rows"], [data-layout="chips"]) .i-dot {
   inline-size: 22px;
   block-size: 22px;
 }
 .i-swatch-text {
   display: grid;
 }
+/* 用語と角度（「トライアド +120°」）。2 列の幅に 1 行で収める */
 .i-swatch-note {
   font-family: var(--i-mono);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 400;
+  white-space: nowrap;
 }
 .i-custom {
   display: flex;
