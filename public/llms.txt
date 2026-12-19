@@ -1,12 +1,12 @@
 # iroro
 
-> 好きな色を 1 つ選ぶと、WCAG 2.2 のコントラスト比を満たす配色を導く配色ツール。ライトとダークのそれぞれに 31 の役割の色を出し、基準を満たす根拠（組ごとのコントラスト比）と一緒に YAML / JSON / CSS で書き出す。画面・コマンド・MCP サーバーの 3 つの入口があり、どれも同じ計算を使う。
+> 好きな色を 1 つ選ぶと、WCAG 2.2 のコントラスト比を満たす配色を導く配色ツール。色が決まっていなければ、雰囲気の言葉（レトロ、パステルなど）からも導ける。ライトとダークのそれぞれに 31 の役割の色を出し、基準を満たす根拠（組ごとのコントラスト比）と一緒に YAML / JSON / CSS で書き出す。画面・コマンド・MCP サーバーの 3 つの入口があり、どれも同じ計算を使う。
 
 ## 入口
 
 - 画面: <https://hiroki-abe-58.github.io/iroro/>
 - 共有リンク: `https://hiroki-abe-58.github.io/iroro/?seed=3346d3&accent=180&level=AA&tint=soft` のように設定をクエリに載せると、その配色が開く。色は `#` を外して書く。載せなかった項目は既定になる
-- コマンド: `npx -y @genelab/iroro generate --seed 3346d3`（Node.js 20 以上）
+- コマンド: `npx -y @genelab/iroro generate --seed 3346d3`、`npx -y @genelab/iroro generate --mood retro`（Node.js 20 以上）
 - MCP サーバー（stdio）: `npx -y @genelab/iroro mcp`
 
 コマンドと MCP サーバーの書き出しには、その配色を開く共有リンク（`url`）が入る。配色を人に見せるときは、この URL を渡すとよい。
@@ -15,13 +15,40 @@
 
 | 項目 | コマンド | MCP の引数 | クエリ | 値 | 既定 |
 |---|---|---|---|---|---|
-| 好きな色 | `--seed` | `seed` | `seed` | `#rrggbb` か `#rgb`（`#` は無くてもよい） | なし（必須） |
-| アクセントの色相のずれ | `--accent-shift` | `accent_shift` | `accent` | `30` `-30`（analogous） `120` `-120`（triadic） `150` `-150`（split-complementary） `180`（complementary） | `180` |
+| 好きな色 | `--seed` | `seed` | `seed` | `#rrggbb` か `#rgb`（`#` は無くてもよい） | なし（雰囲気を渡さないなら必須） |
+| 雰囲気 | `--mood` | `mood` | なし | 下の「雰囲気」の表の id | なし（好きな色を渡さないなら必須） |
+| アクセントの色相のずれ | `--accent-shift` | `accent_shift` | `accent` | `30` `-30`（analogous） `120` `-120`（triadic） `150` `-150`（split-complementary） `180`（complementary） | `180`（雰囲気を渡したときは、雰囲気が決める） |
 | 適合レベル | `--level` | `level` | `level` | `AA`（文字 4.5:1 以上） `AAA`（文字 7:1 以上） | `AA` |
-| 背景の色づけ | `--tint` | `tint` | `tint` | `neutral`（無彩色） `soft`（うっすら） `strong`（はっきり） | `soft` |
+| 背景の色づけ | `--tint` | `tint` | `tint` | `neutral`（無彩色） `soft`（うっすら） `strong`（はっきり） | `soft`（雰囲気を渡したときは、雰囲気が決める） |
 | 書き出す形 | `--format` | `format` | なし | `yaml` `json` `css` | `yaml` |
 
 読めない値を渡すと、既定に置き換えずに誤りを返す（コマンドは終了コード 2、MCP は `isError`）。
+
+## 雰囲気
+
+色が決まっていない人のための入口。雰囲気は、色・アクセント・背景の色づけの組に付けた名前で、配色を導く計算は好きな色から始めたときと同じ（どの案も基準を満たす）。
+
+| id | 名前 | どんな配色か |
+|---|---|---|
+| `modern` | モダン | すっきりした地に、はっきりした色を 1 つ効かせる |
+| `chic` | シック | 深く落ち着いた色でまとめた、大人っぽい配色 |
+| `cyber` | サイバー | 暗がりで光るような、強く鮮やかな色 |
+| `retro` | レトロ | 少しくすんだ暖かい色。古いポスターや喫茶店のような |
+| `y2k` | Y2K | 2000 年ごろの、甘くてにぎやかなピンクや水色 |
+| `pastel` | パステル | 白を混ぜたような、淡くやさしい色 |
+| `natural` | ナチュラル | 草木や土の色。穏やかで、目にやさしい |
+| `pop` | ポップ | 元気で明るい、原色寄りのはっきりした色 |
+| `elegant` | エレガント | 紫やワインを中心にした、上品で華やかな色 |
+| `japanese` | 和 | 藍・茜・抹茶など、日本の伝統色 |
+| `minimal` | ミニマル | 色数を絞り、白と黒を主役にする |
+| `business` | ビジネス | 紺や青を中心にした、信頼感のある色 |
+
+- 雰囲気だけを渡すと、その雰囲気の代表の案で導く
+- 雰囲気と好きな色を渡すと、その色の色相を保ったまま、その雰囲気の明るさと鮮やかさに寄せる（書き出しの `seed` は、寄せたあとの色になる）
+- 雰囲気ごとに、出来合いの案がいくつかある。`iroro moods`（MCP は `list_moods`）で、案の `seed`・`accent-hue-shift`・`tint` と、その雰囲気に近い言葉（`keywords`）が見られる。代表の案のほかで導くときは、雰囲気を渡さずに、その 3 つの値を渡す
+- 「かわいい感じで」「高級感のある色で」のように、表に無い言葉で頼まれたときは、`keywords` と一言の説明から近い id を選ぶ。コマンドの `--mood` は、id のほかに日本語の名前（`--mood レトロ`）も受け付ける
+
+雰囲気は設定には残らない。書き出しと共有リンクに入るのは、雰囲気が決めた色・アクセント・色づけ。
 
 ## コマンド
 
@@ -29,17 +56,21 @@
 iroro generate --seed 3346d3
 iroro generate --seed f0d100 --accent-shift -120 --level AAA --tint strong --format json
 iroro generate --seed 3346d3 --format css > palette.css
+iroro generate --mood retro
+iroro generate --mood pastel --seed 3346d3
+iroro moods
 iroro check ffffff 3346d3
 ```
 
-`iroro check <前景> <背景>` は、任意の 2 色のコントラスト比と、達成基準ごとの合否を返す（形は `yaml` か `json`）。
+`iroro moods` は、雰囲気の一覧を返す。`iroro check <前景> <背景>` は、任意の 2 色のコントラスト比と、達成基準ごとの合否を返す（どちらも、形は `yaml` か `json`）。
 シェルでは `#` がコメントの始まりになるので、色に `#` を付けるなら引用符で包む（`--seed "#3346d3"`）。
 
 ## MCP サーバー
 
 | 道具 | 引数 | 返すもの |
 |---|---|---|
-| `generate_palette` | `seed`（必須）、`accent_shift`、`level`、`tint`、`format` | 配色（`yaml` / `json` / `css`） |
+| `generate_palette` | `seed` か `mood`（どちらかは必須）、`accent_shift`、`level`、`tint`、`format` | 配色（`yaml` / `json` / `css`） |
+| `list_moods` | `format`（`yaml` / `json`） | 雰囲気の一覧。雰囲気ごとの一言の説明、近い言葉、出来合いの案 |
 | `check_contrast` | `foreground`（必須）、`background`（必須）、`format`（`yaml` / `json`） | 2 色のコントラスト比と、達成基準ごとの合否 |
 
 設定の例（Claude Code）: `claude mcp add iroro -- npx -y @genelab/iroro mcp`
