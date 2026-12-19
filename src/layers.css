@@ -1,0 +1,7 @@
+/*
+ * レイヤの順序を、gassan の CSS より先に確定させる。
+ *
+ * ページの要素向けの土台（app-base）は gassan より弱くしておく。gassan の部品の中の input や p まで、
+ * ページの指定で上書きしないため。クラスへの指定（app.css の .i-…）はレイヤの外に置くので、gassan より強い。
+ */
+@layer app-base, gassan;
