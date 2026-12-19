@@ -1,6 +1,6 @@
 {
   "name": "@genelab/iroro",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "好きな色を 1 つ選ぶと、WCAG 2.2 のコントラスト比を満たす配色を導き、根拠と一緒に YAML / JSON / CSS で書き出す配色ツール。CLI と MCP サーバー。",
   "keywords": [
     "color",
