@@ -1,0 +1,101 @@
+# iroro
+
+> 好きな色を 1 つ選ぶと、WCAG 2.2 のコントラスト比を満たす配色を導く配色ツール。ライトとダークのそれぞれに 31 の役割の色を出し、基準を満たす根拠（組ごとのコントラスト比）と一緒に YAML / JSON / CSS で書き出す。画面・コマンド・MCP サーバーの 3 つの入口があり、どれも同じ計算を使う。
+
+## 入口
+
+- 画面: <https://hiroki-abe-58.github.io/iroro/>
+- 共有リンク: `https://hiroki-abe-58.github.io/iroro/?seed=3346d3&accent=180&level=AA&tint=soft` のように設定をクエリに載せると、その配色が開く。色は `#` を外して書く。載せなかった項目は既定になる
+- コマンド: `npx -y @genelab/iroro generate --seed 3346d3`（Node.js 20 以上）
+- MCP サーバー（stdio）: `npx -y @genelab/iroro mcp`
+
+コマンドと MCP サーバーの書き出しには、その配色を開く共有リンク（`url`）が入る。配色を人に見せるときは、この URL を渡すとよい。
+
+## 設定
+
+| 項目 | コマンド | MCP の引数 | クエリ | 値 | 既定 |
+|---|---|---|---|---|---|
+| 好きな色 | `--seed` | `seed` | `seed` | `#rrggbb` か `#rgb`（`#` は無くてもよい） | なし（必須） |
+| アクセントの色相のずれ | `--accent-shift` | `accent_shift` | `accent` | `30` `-30`（analogous） `120` `-120`（triadic） `150` `-150`（split-complementary） `180`（complementary） | `180` |
+| 適合レベル | `--level` | `level` | `level` | `AA`（文字 4.5:1 以上） `AAA`（文字 7:1 以上） | `AA` |
+| 背景の色づけ | `--tint` | `tint` | `tint` | `neutral`（無彩色） `soft`（うっすら） `strong`（はっきり） | `soft` |
+| 書き出す形 | `--format` | `format` | なし | `yaml` `json` `css` | `yaml` |
+
+読めない値を渡すと、既定に置き換えずに誤りを返す（コマンドは終了コード 2、MCP は `isError`）。
+
+## コマンド
+
+```bash
+iroro generate --seed 3346d3
+iroro generate --seed f0d100 --accent-shift -120 --level AAA --tint strong --format json
+iroro generate --seed 3346d3 --format css > palette.css
+iroro check ffffff 3346d3
+```
+
+`iroro check <前景> <背景>` は、任意の 2 色のコントラスト比と、達成基準ごとの合否を返す（形は `yaml` か `json`）。
+シェルでは `#` がコメントの始まりになるので、色に `#` を付けるなら引用符で包む（`--seed "#3346d3"`）。
+
+## MCP サーバー
+
+| 道具 | 引数 | 返すもの |
+|---|---|---|
+| `generate_palette` | `seed`（必須）、`accent_shift`、`level`、`tint`、`format` | 配色（`yaml` / `json` / `css`） |
+| `check_contrast` | `foreground`（必須）、`background`（必須）、`format`（`yaml` / `json`） | 2 色のコントラスト比と、達成基準ごとの合否 |
+
+設定の例（Claude Code）: `claude mcp add iroro -- npx -y @genelab/iroro mcp`
+
+## 役割と、載せてよい組
+
+色は役割の名前で渡す。基準を満たすことを確かめてあるのは、次の組だけ。ほかの組で使うときは、`check_contrast` で確かめる。
+
+- 面: `background`（ページの背景）、`surface`（カードの面）、`surface-variant`（控えめな面）
+- `text`（本文）と `text-muted`（補足の文字）: 3 つの面のどれに載せてもよい
+- `outline`（入力欄の枠など、部品を見分けるのに要る線）: 3 つの面のどれの上でも 3:1 以上
+- `border`（区切りの線）: 飾り。コントラストの基準を課していないので、部品の境目には `outline` を使う
+- 系統は `main` `accent` `success` `warning` `danger` `info` の 6 つ。それぞれ 4 つの役割を持つ（`main` の例）
+  - `main`: 塗りの色。文字やリンクの色として、3 つの面のどれに載せてもよい
+  - `on-main`: `main` の塗りの上に載せる文字
+  - `main-soft`: 淡い面
+  - `on-main-soft`: `main-soft` の上に載せる文字（7:1 以上）
+
+`success` `warning` `danger` `info` は、色相が意味そのものなので、好きな色には寄せていない。
+
+## 書き出しの形
+
+YAML と JSON は同じデータ。
+
+```yaml
+iroro: 1                 # 形の版
+url: "https://hiroki-abe-58.github.io/iroro/?seed=3346d3&accent=180&level=AA&tint=soft"
+seed: "#3346d3"
+settings: { harmony: complementary, accent-hue-shift: 180, level: AA, tint: soft }
+standard:
+  name: "WCAG 2.2"
+  level: AA
+  text: { criterion: "1.4.3", min-ratio: 4.5 }
+  non-text: { criterion: "1.4.11", min-ratio: 3 }
+colors:
+  light: { background: "#f8faff", text: "#151822", main: "#3346d3", on-main: "#ffffff" }  # 31 の役割
+  dark: {}               # light と同じ役割
+evidence:
+  light:                 # 前景の色ごとに 1 行。bg は、載せてよい面のうち比がいちばん小さい面
+    - { fg: main, bg: surface-variant, kind: text, ratio: 6.23, min: 4.5, criterion: "1.4.3", apca-lc: 74.9, pass: true }
+  dark: []
+```
+
+（形を示すための抜粋。実際の書き出しは、入れ子を省かずに書く。）
+
+CSS は、役割ごとのカスタムプロパティ（`--color-background`、`--color-main`、`--color-on-main` など）。`:root` にライト、`@media (prefers-color-scheme: dark)` の中にダークを書く。
+
+## 基準
+
+- WCAG 2.2（W3C 勧告。ISO/IEC 40500:2025）の達成基準 1.4.3（文字、AA、4.5:1）、1.4.6（文字、AAA、7:1）、1.4.11（非テキスト、AA、3:1）
+- コントラスト比は、相対輝度から `(L1 + 0.05) / (L2 + 0.05)` で求める。`ratio` は小数 2 桁に切り捨てる（届いていない値を、届いたように見せない）
+- 大きな文字に認められる緩和（3:1 / 4.5:1）は使わない
+- `apca-lc`（APCA の Lc）は参考値で、合否には使わない
+- 色は、OKLCH で色相と彩度を保ったまま、基準に届くまで明度だけを動かして導く。明るい色（黄色など）は、ライトでは暗くなる
+
+## リンク
+
+- [README](https://github.com/hiroki-abe-58/iroro/blob/main/README.md): 使い方と開発の手順
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/): 基準の原文
